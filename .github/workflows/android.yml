@@ -1,0 +1,28 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: riad-android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - name: Download cards
+        run: |
+          mkdir -p app/src/main/assets
+          for s in spades hearts clubs diamonds; do
+            for r in ace 2 3 4 5 6 7 8 9 10 jack queen king; do
+              curl -fsS --max-time 30 --retry 3 -o app/src/main/assets/${r}_of_$s.png https://webisso.github.io/playing-cards/png/${r}_of_$s.png
+            done
+          done
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RiadRamiy-apk
+          path: riad-android/app/build/outputs/apk/debug/app-debug.apk
